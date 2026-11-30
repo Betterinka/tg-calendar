@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Календарь</title>
-    <script src="https://telegram.org"></script>
     <style>
         :root {
             --bg: var(--tg-theme-bg-color, #ffffff);
@@ -94,6 +93,26 @@
 </div>
 
 <script>
+    function sendDataToTelegram(dataStr) {
+        const eventType = 'web_app_data_send';
+        const eventData = JSON.stringify({ data: dataStr });
+        
+        if (window.TelegramWebviewProxy !== undefined) {
+            window.TelegramWebviewProxy.postEvent(eventType, eventData);
+        } else if (window.external && 'notify' in window.external) {
+            window.external.notify(JSON.stringify({ eventType: eventType, eventData: { data: dataStr } }));
+        } else if (window.parent) {
+            window.parent.postMessage(JSON.stringify({ eventType: eventType, eventData: { data: dataStr } }), '*');
+        }
+    }
+
+    try {
+        if (window.TelegramWebviewProxy) {
+            window.TelegramWebviewProxy.postEvent('web_app_ready', '');
+            window.TelegramWebviewProxy.postEvent('web_app_expand', '');
+        }
+    } catch (e) {}
+
     let events = [];
     try {
         const raw = new URLSearchParams(window.location.search).get('events');
@@ -191,18 +210,8 @@
         }
 
         const payload = JSON.stringify({ title: title, date: selectedDateStr, time: time, repeat: repeat });
-
-        if (window.Telegram && window.Telegram.WebApp) {
-            window.Telegram.WebApp.sendData(payload);
-        } else {
-            alert('Ошибка: Telegram WebApp SDK не загрузился!');
-        }
+        sendDataToTelegram(payload);
     });
-
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
-    }
 
     renderCalendar();
 </script>
