@@ -43,7 +43,6 @@
         .event-card { background: var(--sec-bg); padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
         .event-time { font-weight: bold; color: var(--btn); margin-right: 10px; }
         
-        /* Модальное окно */
         #modal {
             display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.6); justify-content: center; align-items: center; z-index: 100;
@@ -96,9 +95,11 @@
 
 <script>
     const tg = window.Telegram ? window.Telegram.WebApp : null;
-    if (tg) tg.expand();
+    if (tg) {
+        tg.ready();
+        tg.expand();
+    }
 
-    // Читаем события из ссылки бота
     let events = [];
     try {
         const raw = new URLSearchParams(window.location.search).get('events');
@@ -114,7 +115,7 @@
 
     function getEventsForDate(dateStr) {
         const d = new Date(dateStr);
-        const dow = d.getDay(); // 0 - вс, 1 - пн ... 6 - сб
+        const dow = d.getDay();
         return events.filter(ev => {
             if (ev.daysOfWeek) return ev.daysOfWeek.includes(dow);
             if (ev.start) return ev.start.startsWith(dateStr);
@@ -169,7 +170,10 @@
 
         dayEvents.sort((a, b) => (a.startTime || a.start || '').localeCompare(b.startTime || b.start || ''));
         list.innerHTML = dayEvents.map(ev => {
-            const time = ev.startTime || (ev.start ? ev.start.split('T')[1].slice(0, 5) : '');
+            let time = ev.startTime || '';
+            if (!time && ev.start && ev.start.includes('T')) {
+                time = ev.start.split('T')[1].slice(0, 5);
+            }
             return `<div class="event-card"><div><span class="event-time">${time}</span><span>${ev.title}</span></div></div>`;
         }).join('');
     }
@@ -184,17 +188,19 @@
 
     function saveEvent() {
         const title = document.getElementById('evTitle').value.trim();
-const time = ev.startTime || (ev.start ? ev.start.split('T')[1].slice(0, 5) : '');
+        const time = document.getElementById('evTime').value;
         const repeat = parseInt(document.getElementById('evRepeat').value);
 
         if (!title) { alert('Введите название!'); return; }
 
         const payload = { title, date: selectedDateStr, time, repeat };
-        if (tg) {
+        
+        if (tg && tg.initData !== "") {
             tg.sendData(JSON.stringify(payload));
-        } else {
-            alert('Сохранено (тест в браузере): ' + JSON.stringify(payload));
-            closeModal();
+        } else if (tg) {
+            // Если открыто через Menu, пробуем отправить, но предупреждаем
+            tg.sendData(JSON.stringify(payload));
+            alert('Если окно не закрылось: откройте календарь через большую кнопку внизу чата (после команды /start), а не через кнопку Menu!');
         }
     }
 
