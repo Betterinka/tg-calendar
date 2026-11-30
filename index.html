@@ -88,18 +88,12 @@
         </select>
         <div class="modal-btns">
             <button style="background:#ccc;color:#000" onclick="closeModal()">Отмена</button>
-            <button style="background:var(--btn);color:var(--btn-text)" onclick="saveEvent()">Сохранить</button>
+            <button id="saveBtn" style="background:var(--btn);color:var(--btn-text)">Сохранить</button>
         </div>
     </div>
 </div>
 
 <script>
-    const tg = window.Telegram ? window.Telegram.WebApp : null;
-    if (tg) {
-        tg.ready();
-        tg.expand();
-    }
-
     let events = [];
     try {
         const raw = new URLSearchParams(window.location.search).get('events');
@@ -171,8 +165,8 @@
         dayEvents.sort((a, b) => (a.startTime || a.start || '').localeCompare(b.startTime || b.start || ''));
         list.innerHTML = dayEvents.map(ev => {
             let time = ev.startTime || '';
-            if (!time && ev.start && ev.start.includes('T')) {
-                time = ev.start.split('T')[1].slice(0, 5);
+            if (!time && ev.start) {
+                time = ev.start.substring(11, 16);
             }
             return `<div class="event-card"><div><span class="event-time">${time}</span><span>${ev.title}</span></div></div>`;
         }).join('');
@@ -186,22 +180,28 @@
     function openModal() { document.getElementById('modal').style.display = 'flex'; }
     function closeModal() { document.getElementById('modal').style.display = 'none'; }
 
-    function saveEvent() {
+    document.getElementById('saveBtn').addEventListener('click', function() {
         const title = document.getElementById('evTitle').value.trim();
         const time = document.getElementById('evTime').value;
         const repeat = parseInt(document.getElementById('evRepeat').value);
 
-        if (!title) { alert('Введите название!'); return; }
-
-        const payload = { title, date: selectedDateStr, time, repeat };
-        
-        if (tg && tg.initData !== "") {
-            tg.sendData(JSON.stringify(payload));
-        } else if (tg) {
-            // Если открыто через Menu, пробуем отправить, но предупреждаем
-            tg.sendData(JSON.stringify(payload));
-            alert('Если окно не закрылось: откройте календарь через большую кнопку внизу чата (после команды /start), а не через кнопку Menu!');
+        if (!title) {
+            alert('Введите название!');
+            return;
         }
+
+        const payload = JSON.stringify({ title: title, date: selectedDateStr, time: time, repeat: repeat });
+
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.sendData(payload);
+        } else {
+            alert('Ошибка: Telegram WebApp SDK не загрузился!');
+        }
+    });
+
+    if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
     }
 
     renderCalendar();
