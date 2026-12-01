@@ -171,7 +171,6 @@
         </div>
     </div>
 </div>
-
 <script>
     function sendDataToTelegram(obj) {
         const dataStr = JSON.stringify(obj);
@@ -207,143 +206,183 @@
         return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
-    function switchTab(tab) {document.getElementById('view-calendar').style.display = tab === 'calendar' ? 'block' : 'none';
-document.getElementById('view-tasks').style.display = tab === 'tasks' ? 'block' : 'none';
-document.getElementById('tab-cal').classList.toggle('active', tab === 'calendar');
-document.getElementById('tab-tsk').classList.toggle('active', tab === 'tasks');
-if (tab === 'tasks') renderTasksList();
-}
-function getEventsForDate(dateStr) {
-const d = new Date(dateStr);
-const dow = d.getDay();
-return events.filter(ev => {
-if (ev.repeat === 1) return ev.dow === dow;
-return ev.date === dateStr;
-});
-}
+    function switchTab(tab) {
+        document.getElementById('view-calendar').style.display = tab === 'calendar' ? 'block' : 'none';
+        document.getElementById('view-tasks').style.display = tab === 'tasks' ? 'block' : 'none';
+        document.getElementById('tab-cal').classList.toggle('active', tab === 'calendar');
+        document.getElementById('tab-tsk').classList.toggle('active', tab === 'tasks');
+        if (tab === 'tasks') renderTasksList();
+    }
+
+    function getEventsForDate(dateStr) {
+        const d = new Date(dateStr);
+        const dow = d.getDay();
+        return events.filter(ev => {
+            if (ev.repeat === 1) return ev.dow === dow;
+            return ev.date === dateStr;
+        });
+    }
+
     function renderCalendar() {
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
         const months = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-        document.getElementById('monthTitle').innerText = months.slice(month, month + 1) + ' ' + year;
-const firstDay = new Date(year, month, 1).getDay();
-const startOffset = firstDay === 0 ? 6 : firstDay - 1;
-const daysInMonth = new Date(year, month + 1, 0).getDate();
-const todayStr = formatDate(new Date());
-const grid = document.getElementById('daysGrid');
-grid.innerHTML = '';
-for (let i = 0; i < startOffset; i++) grid.innerHTML += '<div class="day empty"></div>';
-for (let day = 1; day <= daysInMonth; day++) {
-const dStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-const dayEvents = getEventsForDate(dStr);
-const isToday = dStr === todayStr ? 'today' : '';
-const isSelected = dStr === selectedDateStr ? 'selected' : '';
-grid.innerHTML += '<div class="day ' + isToday + ' ' + isSelected + '" onclick="selectDate(\'' + dStr + '\')">' + day + dot + '</div>';
-grid.innerHTML += <div class="day ${isToday} ${isSelected}" onclick="selectDate('${dStr}')">${day}${dot}</div>;
-}
-renderDayEvents();
-}
-function selectDate(dStr) {
-selectedDateStr = dStr;
-renderCalendar();
-}
-function createCardHTML(ev, showDate = false) {
-const doneClass = ev.done === 1 ? 'done' : '';
-const checkClass = ev.done === 1 ? 'checked' : '';
-const checkMark = ev.done === 1 ? '✓' : '';
-const repeatIcon = ev.repeat === 1 ? '🔄 ' : '';
-const remindText = ev.remind > 0 ?  • 🔔 за ${ev.remind}м : '';
-const dateLabel = (showDate && ev.date) ? ${ev.date.split('-').reverse().join('.')}  : '';
-return  <div class="card"> <div class="card-left"> <div class="checkbox ${checkClass}" onclick="toggleDone(${ev.id}, ${ev.done})">${checkMark}</div> <div class="card-info"> <div class="card-title ${doneClass}">${repeatIcon}${ev.title}</div> <div class="card-meta"> <span class="card-time">${dateLabel}${ev.time || 'Без времени'}</span>${remindText} </div> </div> </div> <div class="card-actions"> <button class="icon-btn" onclick="openEditModal(${ev.id})">✏️</button> <button class="icon-btn del" onclick="deleteEvent(${ev.id})">🗑️</button> </div> </div>;
-}
-function renderDayEvents() {
-document.getElementById('selectedDateText').innerText = День: ${selectedDateStr.split('-').reverse().join('.')};
-const list = document.getElementById('dayEventsList');
-const dayEvents = getEventsForDate(selectedDateStr);
-if (dayEvents.length === 0) {
-list.innerHTML = 'Свободный день';
-return;
-}
-dayEvents.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-list.innerHTML = dayEvents.map(ev => createCardHTML(ev, false)).join('');
-}
-function renderTasksList() {
-const list = document.getElementById('allTasksList');
-const tasks = events.filter(ev => ev.repeat === 0);
-if (tasks.length === 0) {
-list.innerHTML = 'Список задач пуст';
-return;
-}
-tasks.sort((a, b) => a.done - b.done || (a.date || '').localeCompare(b.date || ''));
-list.innerHTML = tasks.map(ev => createCardHTML(ev, true)).join('');
-}
-function changeMonth(delta) {
-currentDate.setMonth(currentDate.getMonth() + delta);
-renderCalendar();
-}
-function openAddModal(type) {
-document.getElementById('modalTitle').innerText = type === 'task' ? 'Новая задача' : 'Запись в календарь';
-document.getElementById('editId').value = '';
-document.getElementById('itemType').value = type;
-document.getElementById('evTitle').value = '';
-document.getElementById('evDate').value = type === 'event' ? selectedDateStr : '';
-document.getElementById('evTime').value = type === 'event' ? '09:00' : '';
-document.getElementById('evRepeat').value = '0';
-document.getElementById('evRemind').value = '15';
-document.getElementById('repeatBlock').style.display = type === 'event' ? 'block' : 'none';
-document.getElementById('shiftBtns').style.display = 'none';
-document.getElementById('modal').style.display = 'flex';
-}
-function openEditModal(id) {
-const ev = events.find(x => x.id === id);
-if (!ev) return;
-document.getElementById('modalTitle').innerText = 'Изменить / перенести';
-document.getElementById('editId').value = ev.id;
-document.getElementById('itemType').value = ev.type;
-document.getElementById('evTitle').value = ev.title;
-document.getElementById('evDate').value = ev.date || selectedDateStr;
-document.getElementById('evTime').value = ev.time || '09:00';
-document.getElementById('evRemind').value = String(ev.remind);
-document.getElementById('repeatBlock').style.display = 'none';
-document.getElementById('shiftBtns').style.display = 'flex';
-document.getElementById('modal').style.display = 'flex';
-}
-function shiftTime(minutesDelta) {
-const timeInput = document.getElementById('evTime');
-if (!timeInput.value) return;
-const hhPart = parseInt(timeInput.value.substring(0, 2), 10);
-const mmPart = parseInt(timeInput.value.substring(3, 5), 10);
-let totalMins = hhPart * 60 + mmPart + minutesDelta;
-if (totalMins < 0) totalMins += 1440;
-totalMins = totalMins % 1440;
-const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-const mm = String(totalMins % 60).padStart(2, '0');
-timeInput.value = ${hh}:${mm};
-}
-function closeModal() { document.getElementById('modal').style.display = 'none'; }
-function toggleDone(id, currentDone) {
-sendDataToTelegram({ action: 'toggle', id: id, done: currentDone === 1 ? 0 : 1 });
-}
-function deleteEvent(id) {
-if (confirm('Удалить эту запись?')) {
-sendDataToTelegram({ action: 'delete', id: id });
-}
-}
-document.getElementById('saveBtn').addEventListener('click', function() {
-const editId = document.getElementById('editId').value;
-const title = document.getElementById('evTitle').value.trim();
-const date = document.getElementById('evDate').value;
-const time = document.getElementById('evTime').value;
-const repeat = parseInt(document.getElementById('evRepeat').value);
-const remind = parseInt(document.getElementById('evRemind').value);
-const type = document.getElementById('itemType').value;
-if (!title) { alert('Введите название!'); return; }
-if (editId) {
-sendDataToTelegram({ action: 'update', id: editId, title, date, time, remind });
-} else {
-sendDataToTelegram({ action: 'add', title, date, time, repeat, remind, type });
-}
-});
+        document.getElementById('monthTitle').innerText = months.slice(month, month + 1).join('') + ' ' + year;
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = formatDate(new Date());
+
+        const grid = document.getElementById('daysGrid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < startOffset; i++) {
+            grid.innerHTML += '<div class="day empty"></div>';
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dStr = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+            const dayEvents = getEventsForDate(dStr);
+            const isToday = dStr === todayStr ? 'today' : '';
+            const isSelected = dStr === selectedDateStr ? 'selected' : '';
+            const dot = dayEvents.length > 0 ? '<div class="dot"></div>' : '';
+
+            grid.innerHTML += '<div class="day ' + isToday + ' ' + isSelected + '" onclick="selectDate(\'' + dStr + '\')">' + day + dot + '</div>';
+        }
+        renderDayEvents();
+    }
+
+    function selectDate(dStr) {
+        selectedDateStr = dStr;
+        renderCalendar();
+    }
+
+    function createCardHTML(ev, showDate) {
+        const doneClass = ev.done === 1 ? 'done' : '';
+        const checkClass = ev.done === 1 ? 'checked' : '';
+        const checkMark = ev.done === 1 ? '✓' : '';
+        const repeatIcon = ev.repeat === 1 ? '🔄 ' : '';
+        const remindText = ev.remind > 0 ? ' • 🔔 за ' + ev.remind + 'м' : '';
+        const dateLabel = (showDate && ev.date) ? ev.date.split('-').reverse().join('.') + ' ' : '';
+        const timeText = ev.time || 'Без времени';
+
+        return '<div class="card">' +
+            '<div class="card-left">' +
+                '<div class="checkbox ' + checkClass + '" onclick="toggleDone(' + ev.id + ', ' + ev.done + ')">' + checkMark + '</div>' +
+                '<div class="card-info">' +
+                    '<div class="card-title ' + doneClass + '">' + repeatIcon + ev.title + '</div>' +
+                    '<div class="card-meta"><span class="card-time">' + dateLabel + timeText + '</span>' + remindText + '</div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="card-actions">' +
+                '<button class="icon-btn" onclick="openEditModal(' + ev.id + ')">✏️</button>' +
+                '<button class="icon-btn del" onclick="deleteEvent(' + ev.id + ')">🗑️</button>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function renderDayEvents() {
+        document.getElementById('selectedDateText').innerText = 'День: ' + selectedDateStr.split('-').reverse().join('.');
+        const list = document.getElementById('dayEventsList');
+        const dayEvents = getEventsForDate(selectedDateStr);
+
+        if (dayEvents.length === 0) {
+            list.innerHTML = '<div style="color:var(--hint);text-align:center;padding:20px;">Свободный день</div>';
+            return;
+        }
+        dayEvents.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+        list.innerHTML = dayEvents.map(ev => createCardHTML(ev, false)).join('');
+    }
+
+    function renderTasksList() {
+        const list = document.getElementById('allTasksList');
+        const tasks = events.filter(ev => ev.repeat === 0);
+        if (tasks.length === 0) {
+            list.innerHTML = '<div style="color:var(--hint);text-align:center;padding:30px;">Список задач пуст</div>';
+            return;
+        }
+        tasks.sort((a, b) => a.done - b.done || (a.date || '').localeCompare(b.date || ''));
+        list.innerHTML = tasks.map(ev => createCardHTML(ev, true)).join('');
+    }
+
+    function changeMonth(delta) {
+        currentDate.setMonth(currentDate.getMonth() + delta);
+        renderCalendar();
+    }
+
+    function openAddModal(type) {
+        document.getElementById('modalTitle').innerText = type === 'task' ? 'Новая задача' : 'Запись в календарь';
+        document.getElementById('editId').value = '';
+        document.getElementById('itemType').value = type;
+        document.getElementById('evTitle').value = '';
+        document.getElementById('evDate').value = type === 'event' ? selectedDateStr : '';
+        document.getElementById('evTime').value = type === 'event' ? '09:00' : '';
+        document.getElementById('evRepeat').value = '0';
+        document.getElementById('evRemind').value = '15';
+        document.getElementById('repeatBlock').style.display = type === 'event' ? 'block' : 'none';
+        document.getElementById('shiftBtns').style.display = 'none';
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function openEditModal(id) {
+        const ev = events.find(x => x.id === id);
+        if (!ev) return;
+        document.getElementById('modalTitle').innerText = 'Изменить / перенести';
+        document.getElementById('editId').value = ev.id;
+        document.getElementById('itemType').value = ev.type;
+        document.getElementById('evTitle').value = ev.title;
+        document.getElementById('evDate').value = ev.date || selectedDateStr;
+        document.getElementById('evTime').value = ev.time || '09:00';
+        document.getElementById('evRemind').value = String(ev.remind);
+        document.getElementById('repeatBlock').style.display = 'none';
+        document.getElementById('shiftBtns').style.display = 'flex';
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function shiftTime(minutesDelta) {
+        const timeInput = document.getElementById('evTime');
+        if (!timeInput.value) return;
+        const hhPart = parseInt(timeInput.value.substring(0, 2), 10);
+        const mmPart = parseInt(timeInput.value.substring(3, 5), 10);
+        let totalMins = hhPart * 60 + mmPart + minutesDelta;
+        if (totalMins < 0) totalMins += 1440;
+        totalMins = totalMins % 1440;
+        const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+        const mm = String(totalMins % 60).padStart(2, '0');
+        timeInput.value = hh + ':' + mm;
+    }
+
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    function toggleDone(id, currentDone) {
+        sendDataToTelegram({ action: 'toggle', id: id, done: currentDone === 1 ? 0 : 1 });
+    }
+
+    function deleteEvent(id) {
+        if (confirm('Удалить эту запись?')) {
+            sendDataToTelegram({ action: 'delete', id: id });
+        }
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', function() {
+        const editId = document.getElementById('editId').value;
+        const title = document.getElementById('evTitle').value.trim();
+        const date = document.getElementById('evDate').value;
+        const time = document.getElementById('evTime').value;
+        const repeat = parseInt(document.getElementById('evRepeat').value);
+        const remind = parseInt(document.getElementById('evRemind').value);
+        const type = document.getElementById('itemType').value;
+
+        if (!title) { alert('Введите название!'); return; }
+
+        if (editId) {
+            sendDataToTelegram({ action: 'update', id: editId, title: title, date: date, time: time, remind: remind });
+        } else {
+            sendDataToTelegram({ action: 'add', title: title, date: date, time: time, repeat: repeat, remind: remind, type: type });
+        }
+    });
+
     renderCalendar();
 </script>
 </body>
