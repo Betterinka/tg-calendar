@@ -225,7 +225,7 @@ function renderCalendar() {
 const year = currentDate.getFullYear();
 const month = currentDate.getMonth();
 const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-document.getElementById('monthTitle').innerText = ${monthNames.at(month)} ${year};
+document.getElementById('monthTitle').innerText = ${monthNames.slice(month, month + 1).join('')} ${year};
 const firstDay = new Date(year, month, 1).getDay();
 const startOffset = firstDay === 0 ? 6 : firstDay - 1;
 const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -311,8 +311,9 @@ document.getElementById('modal').style.display = 'flex';
 function shiftTime(minutesDelta) {
 const timeInput = document.getElementById('evTime');
 if (!timeInput.value) return;
-const parts = timeInput.value.split(':');
-let totalMins = parseInt(parts.at(0)) * 60 + parseInt(parts.at(1)) + minutesDelta;
+const hhPart = parseInt(timeInput.value.substring(0, 2), 10);
+const mmPart = parseInt(timeInput.value.substring(3, 5), 10);
+let totalMins = hhPart * 60 + mmPart + minutesDelta;
 if (totalMins < 0) totalMins += 1440;
 totalMins = totalMins % 1440;
 const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
